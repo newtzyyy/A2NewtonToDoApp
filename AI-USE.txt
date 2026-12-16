@@ -1,0 +1,34 @@
+# AI Use Statement
+
+**Project:** A2 Svelte ToDoApp
+**Student:** Tyler Newton
+**Date:** Dec 2, 2026
+
+## Tools Used
+List each tool and the role it played (scaffolding, debugging, review, docs, tests).
+I used claude to assist with final styling of the app, as well as generating a +layoutsvelte for me
+
+## Accepted As-Generated
+What did you take with little or no modification? For each item, one line on why
+accepting it was reasonable.
+
+Most of the style was taken without much modification, I had some annoying tweaks that I mention. Other than those I changed the colours on some things. I also used a generated +layoutsvelte page from claude that I didn't change.
+
+
+## Rejected or Rewritten
+What did you throw out or substantially change, and why? Be specific — "it didn't
+work" is not an answer; "it used a deprecated Fetch pattern and didn't handle a
+non-200 response" is better.
+
+There was one bit of code inside the style-bar, it had a couple of tags I have never even heard of and I simply just removed them(I don't know what i got rid of because it didn't change my project.
+
+## Something It Got Wrong
+At least one concrete error, with how you found it and how you fixed it. Required.
+
+I had to completely remove a weird resizing tag that it wanted to add to everything, from what I found it wasn't doing anything as I deleted all the tags and nothing changed lol.
+
+## What I Would Not Delegate
+One or two sentences: which part of this project did you deliberately write yourself,
+and what was your reasoning?
+
+I wrote the all of the script and input elements because I felt as those were the most important to get right, and also I wanted to make sure I understood the base of the project. I wanted to get comfortable with making changes to the script code before messing around with styling.

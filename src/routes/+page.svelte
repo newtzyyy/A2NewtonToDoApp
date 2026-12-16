@@ -1,5 +1,6 @@
 <script lang="ts">
 	type Todo = {
+		id: string
 		text: string
 		done: boolean
 	}
@@ -10,8 +11,10 @@
 	let filteredTodos = $derived(filterTodos())
 
 	$effect(() => {
-		const savedTodos = localStorage.getItem('todos')
-		savedTodos && (todos = JSON.parse(savedTodos))
+		const saved = localStorage.getItem('todos')
+		if (saved) {
+		todos = JSON.parse(saved).map((t: Todo) => ({ ...t, id: t.id ?? crypto.randomUUID() }))
+		}
 	})
 
 	$effect(() => {
@@ -25,7 +28,7 @@
 		const text = todoEl.value
 		const done = false
 
-		todos = [...todos, { text, done }]
+		todos = [...todos, { id: crypto.randomUUID(), text, done: false }]
 
 		todoEl.value = ''
 	}
@@ -35,12 +38,15 @@
 		const index = +inputEl.dataset.index!
 		todos[index].text = inputEl.value
 	}
-// toggle a todo when the user clicks the checkbox
-	function toggleTodo(event: Event) {
-		const inputEl = event.target as HTMLInputElement
-		const index = +inputEl.dataset.index!
-		todos[index].done = !todos[index].done
-	}
+// togle a todo when the user clicks the checkbox and celebrate when all todos are completed
+function toggleTodo(id: string) {
+	const todo = todos.find((t) => t.id === id)
+	if (!todo) return
+	todo.done = !todo.done
+
+	// every todo is ticked, so celebrate
+	if (todos.every((t) => t.done)) celebrate()
+}
 // set the filter when the user clicks a filter button
 	function setFilter(newFilter: Filters) {
 		filter = newFilter
@@ -68,7 +74,28 @@
 // how many todos are completed, as a percentage and as a count
 let doneCount = $derived(todos.filter((item) => item.done).length);
 let percent = $derived(todos.length ? Math.round((doneCount / todos.length) * 100) : 0)
+
+//confetti celebration when all todos are completed
+let confetti = $state<
+	{ id: number; left: number; color: string; delay: number; size: number; drift: number }[]
+>([])
+
+function celebrate() {
+	const colors = ['#6366f1', '#ec4899', '#f59e0b', '#10b981', '#3b82f6', '#ef4444']
+	confetti = Array.from({ length: 50 }, (_, i) => ({
+		id: i,
+		left: Math.random() * 100,
+		color: colors[Math.floor(Math.random() * colors.length)],
+		delay: Math.random() * 0.4,
+		size: 6 + Math.random() * 8,
+		drift: Math.random() * 200 - 100
+	}))
+	setTimeout(() => (confetti = []), 3500)
+}
+
 </script>
+
+<h1> To Do App</h1>
 
 <div class="progress" role="img" aria-label="{percent}% of todos completed">
 	<svg viewBox="0 0 100 100">
@@ -90,13 +117,15 @@ let percent = $derived(todos.length ? Math.round((doneCount / todos.length) * 10
 <input onkeydown={addTodo} placeholder="What needs to be done?" type="text" />
 
 <div class="todos">
-	{#each filteredTodos as todo, i}
-		<div class:completed={todo.done} class="todo">
-			<input oninput={editTodo} data-index={i} value={todo.text} type="text" />
-			<input onchange={toggleTodo} data-index={i} checked={todo.done} type="checkbox" />
-		</div>
-	{/each}
-</div>
+	{#each filteredTodos as todo (todo.id)}
+		<label class:completed={todo.done} class="todo">
+				<span class="text">{todo.text}</span>
+				<input onchange={() => toggleTodo(todo.id)} checked={todo.done} type="checkbox" />
+			</label>
+		{:else}
+			<p class="empty">Nothing here yet. Add a task above.</p>
+		{/each}
+	</div>
 
 <div class="filters">
 	<button class:selected={filter === 'all'} onclick={() => setFilter('all')}>All</button>
@@ -110,7 +139,21 @@ let percent = $derived(todos.length ? Math.round((doneCount / todos.length) * 10
 		Clear {doneCount} completed
 	</button>
 {/if}
+
+<div class="confetti" aria-hidden="true">
+	{#each confetti as c (c.id)}
+		<span
+			style="left: {c.left}%; background: {c.color}; width: {c.size}px; height: {c.size * 0.45}px; animation-delay: {c.delay}s; --drift: {c.drift}px"
+		></span>
+	{/each}
+</div>
+
 <style>
+h1 {
+	text-align: center;
+	margin: 0 0 1.5rem;
+	font-size: 2rem;
+}
 .progress {
 	position: relative;
 	width: 140px;
@@ -151,30 +194,47 @@ let percent = $derived(todos.length ? Math.round((doneCount / todos.length) * 10
 	margin-top: 0.25rem;
 }
 .todos {
-	display: grid;
+	display: flex;
+	flex-direction: column;
 	gap: 0.6rem;
 	margin-block: 1rem;
 }
-
-/* each todo becomes a card */
 .todo {
-	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	padding: 1rem;
+	cursor: pointer;
 	background: var(--surface, #fff);
 	border: 1px solid var(--border, #e3e5ee);
 	border-radius: 12px;
 	box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
-	transition: opacity 0.3s, box-shadow 0.2s, transform 0.2s;
+	transition:
+		opacity 0.3s,
+		box-shadow 0.2s;
 }
 .todo:hover {
 	box-shadow: 0 4px 12px rgb(0 0 0 / 0.08);
-	transform: translateY(-1px);
+}
+.text {
+	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.todo input[type='checkbox'] {
+	position: static;
+	translate: none;
+	flex-shrink: 0;
+	width: 1.3rem;
+	height: 1.3rem;
+	accent-color: var(--accent, #6366f1);
+	cursor: pointer;
 }
 
 /* completed todos fade and get a strikethrough */
 .completed {
 	opacity: 0.5;
-}
-.completed input[type='text'] {
 	text-decoration: line-through;
 }
 
@@ -192,16 +252,6 @@ input[type='text'] {
 input[type='text']:focus {
 	outline: 2px solid var(--accent, #6366f1);
 	outline-offset: 2px;
-}
-
-/* the text inside a card has no box of its own */
-.todo input[type='text'] {
-	border: 0;
-	background: transparent;
-	padding-right: 3rem; /* room for the checkbox */
-}
-.todo input[type='text']:focus {
-	outline-offset: -2px;
 }
 
 /* bigger, coloured checkbox */
@@ -263,4 +313,30 @@ p {
 .clear:hover {
 	color: #ef4444;
 }
+
+.confetti {
+	position: fixed;
+	inset: 0;
+	overflow: hidden;
+	pointer-events: none;
+	z-index: 100;
+}
+.confetti span {
+	position: absolute;
+	top: -20px;
+	border-radius: 2px;
+	animation: fall 2.4s ease-in forwards;
+}
+@keyframes fall {
+	to {
+		transform: translate(var(--drift), 105vh) rotate(720deg);
+		opacity: 0;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.confetti {
+		display: none;
+	}
+}
+
 </style>

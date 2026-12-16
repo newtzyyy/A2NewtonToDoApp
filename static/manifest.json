@@ -1,0 +1,14 @@
+{
+    "name": "Newton's ToDo App",
+    "start_url": "/",
+    "display": "standalone",
+    "theme_color": "#1d4f4b",
+    "icons": [  
+      {
+        "src": "pwa-512x512.png",
+        "type": "image/png",
+        "sizes": "512x512"
+      }
+    ]
+  }
+  
